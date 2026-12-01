@@ -179,4 +179,6 @@ Para más información, visita: https://creativecommons.org/licenses/by/4.0/
 
 Véase el archivo [LICENSE](LICENSE) para los términos completos.
 
+El código se publica bajo la licencia MIT (véase [`LICENSE-MIT`](LICENSE-MIT)). El contenido se publica bajo Creative Commons Atribución 4.0 Internacional (véase [`LICENSE`](LICENSE)).
+
 &copy; José Luis Chiquete Valdivieso. 2017-2027.
