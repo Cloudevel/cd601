@@ -1,0 +1,16 @@
+# Entorno del puente a Spark SQL (Python 3.14 y Java 21).
+# Versiones fijadas el 2026-12-01: no actualizar durante una edición del taller.
+# PySpark 4.3.0 declara soporte para Python 3.14 en PyPI y requiere Java 17 o superior; pandas se mantiene en 2.x porque PySpark aún no soporta pandas 3.
+pyspark==4.3.0
+py4j==0.10.9.9
+# Mismo motor que el resto del taller
+duckdb==2.0.0
+pandas==2.3.3
+pyarrow==26.0.1
+numpy==2.5.5
+# Jupyter
+jupyterlab==4.6.6
+ipykernel==7.4.0
+nbformat==5.11.1
+nbclient==0.11.0
+nbconvert==7.17.2

@@ -17,6 +17,7 @@ ENV/
 data/csv/
 data/*.duckdb
 data/*.duckdb.wal
+data/parquet/
 
 # Sistema operativo y editores
 .DS_Store

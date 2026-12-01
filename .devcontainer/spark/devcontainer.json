@@ -1,0 +1,46 @@
+{
+  "name": "Pythonista sql101 · Puente a Spark SQL (Python 3.14 + Java 21)",
+  "image": "mcr.microsoft.com/devcontainers/python:3.3.4-3.14-bookworm",
+
+  "features": {
+    "ghcr.io/devcontainers/features/java:1": {
+      "version": "21",
+      "installMaven": "false",
+      "installGradle": "false"
+    }
+  },
+
+  "hostRequirements": {
+    "cpus": 2,
+    "memory": "8gb"
+  },
+
+  "runArgs": ["--memory=8g", "--memory-swap=8g"],
+
+  "postCreateCommand": "python -m pip install --upgrade pip && pip install --no-cache-dir -r requirements-spark.txt && python scripts/generar_datos.py && python scripts/cargar_datos.py",
+
+  "customizations": {
+    "vscode": {
+      "settings": {
+        "python.defaultInterpreterPath": "/usr/local/bin/python",
+        "jupyter.notebookFileRoot": "${fileDirname}",
+        "files.exclude": {
+          "**/__pycache__": true,
+          "**/.ipynb_checkpoints": true
+        }
+      },
+      "extensions": [
+        "ms-python.python",
+        "ms-python.vscode-pylance",
+        "ms-toolsai.jupyter",
+        "ms-toolsai.jupyter-keymap",
+        "ms-toolsai.jupyter-renderers"
+      ]
+    },
+    "codespaces": {
+      "openFiles": [
+        "notebooks/09_puente_spark_sql.ipynb"
+      ]
+    }
+  }
+}
