@@ -1,0 +1,105 @@
+name: Spark SQL notebook
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Solo lectura del repositorio: el job no publica nada.
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Ejecuta el cuaderno de puente a Spark SQL.
+  # La matriz incluye 3.15: en una prueba local del 1-dic-2026 el cuaderno
+  # terminó bien con Python 3.15.2, PySpark 4.3.0 y Java 21. PySpark 4.3.0
+  # declara requires_python >=3.11, aunque sus clasificadores de PyPI llegan
+  # solo hasta 3.14. pandas 2.3.3 no publica rueda ni clasificador para 3.15,
+  # así que pip la construye desde el sdist; duckdb 2.0.0 aporta una rueda
+  # abi3 (cp312-abi3); pyarrow 26.0.1 y numpy 2.5.5 sí publican rueda cp315.
+  spark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.13", "3.14", "3.15"]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python ${{ matrix.python }}
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+
+      - name: Set up Java 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-spark.txt
+
+      - name: Generate course data
+        run: |
+          python scripts/generar_datos.py
+          python scripts/cargar_datos.py
+
+      - name: Validate and execute notebooks/09_puente_spark_sql.ipynb
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+
+          import nbformat
+          from nbclient import NotebookClient
+
+          path = os.path.join("notebooks", "09_puente_spark_sql.ipynb")
+          print(f"[SPARK] Validando y ejecutando: {path}")
+          nb = nbformat.read(path, as_version=4)
+          nbformat.validate(nb)
+          client = NotebookClient(
+              nb,
+              timeout=600,
+              kernel_name="python3",
+              allow_errors=False,
+              resources={"metadata": {"path": "notebooks"}},
+          )
+          client.execute()
+
+          fallas = []
+          coincidencia = False
+          for i, cell in enumerate(nb.cells):
+              for out in cell.get("outputs", []):
+                  texto = out.get("text", "") or out.get("data", {}).get("text/plain", "")
+                  if isinstance(texto, list):
+                      texto = "".join(texto)
+                  if out.get("output_type") == "error" or "Error:" in texto:
+                      print(f"[ERROR] {path} celda {i}: {texto[:300]}")
+                      fallas.append(f"{path} celda {i}")
+                  if "Coinciden las" in texto:
+                      coincidencia = True
+                      print(texto.strip())
+
+          if fallas:
+              print("\n[SPARK] Fallaron:", *fallas, sep="\n  - ")
+              sys.exit(1)
+          if not coincidencia:
+              print("[SPARK] La celda de comparación no confirmó que los resultados coincidan.")
+              sys.exit(1)
+          print(f"[OK] {path}")
+          PY
